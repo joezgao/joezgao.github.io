@@ -15,6 +15,10 @@ const lead =
     ? `One piece so far, made in ${years[0]}.`
     : `${count} pieces so far, ${years.length === 1 ? `${works.length === 2 ? 'both' : 'all'} made in ${years[0]}` : `made ${years.join('–')}`}.`;
 const seriesCount = works.filter(isSeries).length;
+// A still within 18% of the column (1120px) fills it, so every near-full figure shares the
+// text's left and right edges; a clearly smaller one keeps its own width instead of blurring.
+const column = 1120;
+const fit = (width: number) => (width >= column * 0.85 ? undefined : `max-width: ${width}px`);
 const trilogyLine = seriesCount === 3 ? `The first three are a trilogy: ${trilogy.title.charAt(0).toLowerCase()}${trilogy.title.slice(1)}.` : '';
 ---
 
@@ -42,7 +46,7 @@ const trilogyLine = seriesCount === 3 ? `The first three are a trilogy: ${trilog
             loading={i === 0 ? 'eager' : 'lazy'}
             fetchpriority={i === 0 ? 'high' : 'auto'}
             class="still"
-            style={`max-width: ${w.cover.src.width}px`}
+            style={fit(w.cover.src.width)}
           />
           <figcaption class="label">{w.cover.caption}</figcaption>
         </figure>
@@ -85,7 +89,7 @@ const trilogyLine = seriesCount === 3 ? `The first three are a trilogy: ${trilog
           <figure>
             <Picture
               src={w.extra.src}
-              style={`max-width: ${w.extra.src.width}px`}
+              style={fit(w.extra.src.width)}
               alt={w.extra.alt}
               formats={['avif', 'webp']}
               widths={[640, 1120, 1680, 2240]}
