@@ -14,7 +14,11 @@ const html = lines.map((l) => `<span class="row">${rowHtml(l)}</span>`).join('')
 ---
 
 <figure class="owl" style={`--cols: ${cols}`}>
-  <pre aria-hidden="true" set:html={html} />
+  <div class="stage">
+    <pre aria-hidden="true" set:html={html} />
+    <!-- The lamp: the same owl at full brightness, shown only inside a soft circle around the pointer. -->
+    <pre class="lit" aria-hidden="true" set:html={html} />
+  </div>
   <figcaption class="visually-hidden">A barn owl drawn with the letters of its name.</figcaption>
 </figure>
 
@@ -24,6 +28,9 @@ const html = lines.map((l) => `<span class="row">${rowHtml(l)}</span>`).join('')
     container-type: inline-size;
     display: flex;
     justify-content: center;
+  }
+  .stage {
+    position: relative;
   }
   pre {
     margin: 0;
@@ -47,4 +54,42 @@ const html = lines.map((l) => `<span class="row">${rowHtml(l)}</span>`).join('')
     font-style: normal;
     color: var(--muted); /* full token, no opacity: keeps AA contrast */
   }
+  .lit {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 400ms ease-out;
+    -webkit-mask-image: radial-gradient(circle 7em at var(--x, 50%) var(--y, 50%), var(--text) 0%, transparent 100%);
+    mask-image: radial-gradient(circle 7em at var(--x, 50%) var(--y, 50%), var(--text) 0%, transparent 100%);
+  }
+  .lit :global(i) {
+    color: var(--text);
+  }
+  .owl:global(.lamp-on) .lit {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lit {
+      transition: none;
+    }
+  }
 </style>
+
+<script>
+  // One point of light: on a mouse or trackpad, the half-lit body letters brighten where the pointer passes.
+  // Colour only, never layout; touch screens keep the still owl.
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    for (const owl of document.querySelectorAll<HTMLElement>('.owl')) {
+      const lit = owl.querySelector<HTMLElement>('.lit');
+      if (!lit) continue;
+      owl.addEventListener('pointermove', (e) => {
+        const r = lit.getBoundingClientRect();
+        lit.style.setProperty('--x', `${e.clientX - r.left}px`);
+        lit.style.setProperty('--y', `${e.clientY - r.top}px`);
+        owl.classList.add('lamp-on');
+      });
+      owl.addEventListener('pointerleave', () => owl.classList.remove('lamp-on'));
+    }
+  }
+</script>
