@@ -25,6 +25,8 @@ const others = works.length - series.length;
   {
     series.length > 0 && (
       <section class="wrap works" aria-labelledby="trilogy-heading">
+        {/* The owl's perch, carried down: on scroll the branch it sits on lowers and widens into the shelf the trilogy stands on. */}
+        <span class="shelf" aria-hidden="true" />
         <h2 id="trilogy-heading" class="label">
           A trilogy: {trilogy.title}
         </h2>
@@ -54,6 +56,40 @@ const others = works.length - series.length;
   }
 </Base>
 
+<script>
+  // Measure where the owl's perch (its last row of letters) sits relative to the shelf, so the shelf can start there.
+  const shelf = document.querySelector<HTMLElement>('.shelf');
+  const perch = document.querySelector<HTMLElement>('.owl pre:not(.lit) .row:last-child');
+  if (shelf && perch) {
+    const root = document.documentElement;
+    const measure = () => {
+      const s = shelf.getBoundingClientRect();
+      // Undo any translate already applied, so the measurement is the resting position.
+      const resting = s.top - (parseFloat(getComputedStyle(shelf).translate.split(' ')[1]) || 0);
+      // The row is padded with spaces: trim them so the line starts and ends under the first and last letter.
+      const r = perch.getBoundingClientRect();
+      const text = perch.textContent ?? '';
+      const ch = r.width / Math.max(1, text.length);
+      const lead = text.length - text.trimStart().length;
+      const trail = text.length - text.trimEnd().length;
+      const p = { left: r.left + lead * ch, right: r.right - trail * ch, bottom: r.bottom };
+      const dy = p.bottom + 4 - resting;
+      // Phones: the perch already spans the column and sits just above the shelf, so there is nothing to carry.
+      if (dy > -40) return root.classList.remove('perch-ready');
+      shelf.style.setProperty('--carry-dy', `${dy}px`);
+      shelf.style.setProperty('--carry-l', `${Math.max(0, p.left - s.left)}px`);
+      shelf.style.setProperty('--carry-r', `${Math.max(0, s.right - p.right)}px`);
+      // The move finishes once the shelf has risen to about a third of the screen, or at the end of the page.
+      const maxScroll = root.scrollHeight - innerHeight;
+      const range = Math.min(maxScroll, Math.max(120, resting + scrollY - innerHeight * 0.35));
+      shelf.style.setProperty('--carry-range', `${range}px`);
+      root.classList.add('perch-ready');
+    };
+    document.fonts.ready.then(measure);
+    addEventListener('resize', measure);
+  }
+</script>
+
 <style>
   .more {
     padding-block: 48px 128px;
@@ -71,6 +107,47 @@ const others = works.length - series.length;
     gap: 24px;
     max-width: 560px;
   }
+
+  .works {
+    position: relative;
+  }
+  .shelf {
+    position: absolute;
+    /* Rests inside the hero's bottom padding, so nothing below it moves. */
+    inset: -48px var(--gutter) auto;
+    height: 1px;
+    background: var(--line);
+  }
+  /* Scroll-driven where supported; elsewhere (and with reduced motion) the shelf simply rests in place. */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      :global(.perch-ready) .shelf {
+        /* Longhands on purpose: a minifier folds them into the shorthand, which may not carry a timeline. */
+        animation-name: perch-to-shelf;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root);
+        animation-range: 0px var(--carry-range, 400px);
+      }
+    }
+  }
+  /* Starts as part of the owl (its letters' grey, its perch's width), holds there briefly, then lowers into the quiet shelf. */
+  @keyframes perch-to-shelf {
+    from,
+    20% {
+      translate: 0 var(--carry-dy, 0px);
+      clip-path: inset(0 var(--carry-r, 0px) 0 var(--carry-l, 0px));
+      background: var(--muted);
+      animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+    }
+    to {
+      translate: 0 0;
+      clip-path: inset(0);
+      background: var(--line);
+    }
+  }
+
 
   .works + .works {
     margin-top: 96px;
@@ -93,6 +170,9 @@ const others = works.length - series.length;
     }
   }
   @media (max-width: 800px) {
+    .shelf {
+      top: -24px;
+    }
     .hero {
       grid-template-columns: 1fr;
       gap: 32px;
