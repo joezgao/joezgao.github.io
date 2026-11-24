@@ -71,6 +71,24 @@
   navigation: auto;
 }
 
+/* Between pages, fade through the background instead of cross-fading two pages' text
+   (two titles out of register, or a half-drawn WebGL scene showing through). */
+::view-transition {
+  background: var(--bg);
+}
+::view-transition-old(root) {
+  animation: 180ms var(--ease) both jg-vt-out;
+}
+::view-transition-new(root) {
+  animation: 300ms var(--ease) 180ms both jg-vt-in;
+}
+@keyframes jg-vt-out {
+  to { opacity: 0; }
+}
+@keyframes jg-vt-in {
+  from { opacity: 0; }
+}
+
 *,
 *::before,
 *::after {
