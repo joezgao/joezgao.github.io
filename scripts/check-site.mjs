@@ -65,6 +65,28 @@ if (byRoute['/writing']) {
   }
 }
 
+// sitemap.xml must list exactly the indexable pages (no noindex, not /404) plus every work demo linked on /work.
+{
+  const sitemapPath = join(dist, 'sitemap.xml');
+  if (!existsSync(sitemapPath)) errors.push('sitemap.xml: missing');
+  else {
+    const locs = [...readFileSync(sitemapPath, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    const site = 'https://joezgao.github.io';
+    const listed = new Set(locs.filter((u) => u.startsWith(site)).map((u) => u.slice(site.length).replace(/\/$/, '') || '/'));
+    for (const [route, path] of Object.entries(byRoute)) {
+      if (route === '/404') continue;
+      const indexable = !/<meta name="robots" content="noindex"/.test(readFileSync(path, 'utf8'));
+      if (indexable && !listed.has(route)) errors.push(`sitemap.xml: indexable page ${route} not listed`);
+      if (!indexable && listed.has(route)) errors.push(`sitemap.xml: noindex page ${route} listed`);
+    }
+    if (byRoute['/work']) {
+      const demos = new Set([...readFileSync(byRoute['/work'], 'utf8').matchAll(/href="(https:\/\/joezgao\.github\.io\/[^"]+)"/g)].map((m) => m[1]));
+      for (const d of demos) if (!locs.includes(d)) errors.push(`sitemap.xml: work demo ${d} not listed`);
+    }
+  }
+  if (!/Sitemap: https:\/\/joezgao\.github\.io\/sitemap\.xml/.test(readFileSync(join(dist, 'robots.txt'), 'utf8'))) errors.push('robots.txt: no Sitemap line');
+}
+
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://joezgao.github.io/sitemap.xml
